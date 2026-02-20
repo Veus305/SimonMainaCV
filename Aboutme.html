@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>SIMON  BIO.LOG</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --plasma: #00ffe7;
+            --bio: #00ff88;
+            --plasma2: #7b00ff;
+            --deep: #000408;
+            --panel: rgba(0,255,231,0.04);
+            --border: rgba(0,255,231,0.18);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--deep);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            cursor: crosshair;
+            background-image:
+                radial-gradient(ellipse at 10% 20%, rgba(0,255,231,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 90% 80%, rgba(123,0,255,0.06) 0%, transparent 50%);
+        }
+
+        .stars {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                radial-gradient(1px 1px at 10% 15%, rgba(0,255,231,0.6) 0%, transparent 100%),
+                radial-gradient(1px 1px at 30% 40%, rgba(255,255,255,0.4) 0%, transparent 100%),
+                radial-gradient(1px 1px at 65% 25%, rgba(0,255,136,0.5) 0%, transparent 100%),
+                radial-gradient(1px 1px at 80% 70%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 45% 85%, rgba(123,0,255,0.6) 0%, transparent 100%),
+                radial-gradient(1px 1px at 92% 15%, rgba(0,255,231,0.4) 0%, transparent 100%);
+            background-size: 400px 300px, 600px 500px, 350px 280px, 500px 400px, 450px 350px, 300px 250px;
+        }
+
+        .scanlines {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,231,0.012) 2px, rgba(0,255,231,0.012) 4px);
+        }
+
+        .hex-grid {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V18L28 2l28 16v32z' fill='none' stroke='%2300ffe7' stroke-width='0.5'/%3E%3Cpath d='M28 100L0 84V52L28 36l28 16v32z' fill='none' stroke='%2300ffe7' stroke-width='0.5'/%3E%3C/svg%3E");
+        }
+
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            background: linear-gradient(180deg, rgba(0,4,8,0.98), rgba(0,4,8,0.88));
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px; height: 64px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+
+        nav::after {
+            content: '';
+            position: absolute; bottom: -2px; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--plasma), transparent);
+            animation: navglow 3s ease-in-out infinite;
+        }
+        @keyframes navglow { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+        .nav-title {
+            font-family: 'Orbitron', monospace;
+            color: var(--plasma);
+            font-size: 0.85rem; font-weight: 900;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px var(--plasma), 0 0 40px rgba(0,255,231,0.3);
+        }
+
+        .back-btn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem; letter-spacing: 2px;
+            color: var(--deep);
+            background: var(--plasma);
+            border: none; padding: 8px 20px;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            cursor: pointer; text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s;
+            text-shadow: none;
+            font-weight: bold;
+        }
+        .back-btn:hover {
+            background: white;
+            box-shadow: 0 0 20px rgba(0,255,231,0.6);
+        }
+
+        /* Page content */
+        .page-wrap {
+            position: relative; z-index: 2;
+            padding: 100px 24px 60px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .section-header {
+            margin-bottom: 40px;
+            display: flex; align-items: center; gap: 16px;
+        }
+
+        .section-header::after {
+            content: '';
+            flex: 1; height: 1px;
+            background: linear-gradient(90deg, var(--border), transparent);
+        }
+
+        .section-tag {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 4px;
+            color: var(--bio);
+            background: rgba(0,255,136,0.08);
+            border: 1px solid rgba(0,255,136,0.2);
+            padding: 4px 12px;
+            border-radius: 2px;
+        }
+
+        .section-num {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.65rem;
+            color: rgba(0,255,231,0.3);
+        }
+
+        /* Bio card */
+        .bio-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            padding: 32px;
+            margin-bottom: 20px;
+            position: relative;
+            clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+            animation: fadeUp 0.6s cubic-bezier(0.23,1,0.32,1) both;
+        }
+
+        .bio-card::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, var(--plasma), var(--bio), transparent);
+            opacity: 0.5;
+        }
+
+        .bio-card:nth-child(2) { animation-delay: 0.1s; }
+        .bio-card:nth-child(3) { animation-delay: 0.2s; }
+        .bio-card:nth-child(4) { animation-delay: 0.3s; }
+        .bio-card:nth-child(5) { animation-delay: 0.4s; }
+        .bio-card:nth-child(6) { animation-delay: 0.5s; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 3px;
+            color: var(--plasma);
+            margin-bottom: 12px;
+            opacity: 0.7;
+        }
+
+        .bio-text {
+            color: rgba(200,240,255,0.85);
+            font-size: 1rem;
+            line-height: 1.8;
+            font-weight: 400;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        /* Stats row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+            animation: fadeUp 0.6s cubic-bezier(0.23,1,0.32,1) 0.05s both;
+        }
+
+        .stat-box {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 16px 12px;
+            text-align: center;
+            clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+            transition: border-color 0.3s;
+        }
+
+        .stat-box:hover { border-color: var(--plasma); }
+
+        .stat-val {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.4rem; font-weight: 900;
+            color: var(--plasma);
+            text-shadow: 0 0 15px rgba(0,255,231,0.5);
+            display: block;
+        }
+
+        .stat-lbl {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.55rem; letter-spacing: 2px;
+            color: rgba(0,255,231,0.4);
+            margin-top: 4px;
+            display: block;
+        }
+
+        /* Corner decorations */
+        .corner-tl {
+            position: absolute; top: 0; left: 0;
+            width: 14px; height: 14px;
+            border-top: 1px solid var(--plasma);
+            border-left: 1px solid var(--plasma);
+            opacity: 0.6;
+        }
+        .corner-br {
+            position: absolute; bottom: 0; right: 0;
+            width: 14px; height: 14px;
+            border-bottom: 1px solid var(--plasma);
+            border-right: 1px solid var(--plasma);
+            opacity: 0.6;
+        }
+
+        @media (max-width: 600px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .page-wrap { padding: 80px 14px 40px; }
+            .bio-card { padding: 20px; }
+            .bio-text { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="hex-grid"></div>
+<div class="scanlines"></div>
+
+<nav>
+    <div class="nav-title">◈ BIOGRAPHY // SIM.BIO</div>
+    <a href="index.html" class="back-btn">⟵ HOME</a>
+</nav>
+
+<div class="page-wrap">
+
+    <div class="section-header">
+        <span class="section-tag">ENTITY PROFILE</span>
+        <span class="section-num">FILE_001</span>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-box">
+            <span class="stat-val">23</span>
+            <span class="stat-lbl">AGE.YRS</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-val">6FT</span>
+            <span class="stat-lbl">HEIGHT</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-val">58<span style="font-size:0.7rem">KG</span></span>
+            <span class="stat-lbl">MASS</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-val" style="color:var(--bio)">2X</span>
+            <span class="stat-lbl">CITIZENSHIP</span>
+        </div>
+    </div>
+
+    <div class="bio-card">
+        <div class="corner-tl"></div>
+        <div class="corner-br"></div>
+        <div class="card-label">▸ ORIGIN // IDENTITY.DAT</div>
+        <p class="bio-text">
+            I go by the names Simon Maina Mwangi, born on November 27th, 2002, at St. Mary's Hospital in Kiambu County. Currently 23 years old, approximately 6ft tall and 58kg. I hold dual citizenship — Ugandan and Kenyan — and reside in Mwihoko, Kiambu County.
+        </p>
+    </div>
+
+    <div class="bio-card">
+        <div class="corner-tl"></div>
+        <div class="corner-br"></div>
+        <div class="card-label">▸ FAMILY // ORIGIN.NODE</div>
+        <p class="bio-text">
+            My mother's name is Sara Nabatanzi, a Ugandan citizen — a great woman, always hopeful with a unique way of showing love. My father is Thomas Mwangi Maina, a Kenyan citizen. Due to unfortunate circumstances, my parents separated and my mother took care of me and my sisters: Agnes the firstborn, myself second, Angela third, and Amanda Zawadi the youngest. As a single mother the challenges were real — food was sometimes scarce — yet she guided us with strong morals and virtue. The resilience she showed waking up every morning for three mouths to feed is something I deeply admire. With help from kind people through donations and work, we made it through.
+        </p>
+    </div>
+
+    <div class="bio-card">
+        <div class="corner-tl"></div>
+        <div class="corner-br"></div>
+        <div class="card-label">▸ CONTEXT // HISTORY.LOG</div>
+        <p class="bio-text">
+            My mother was a hairdresser — advantageous in her time when competition was far less intense than today. We had two rentals but faced electricity and water cutoffs at points of near extinction, yet through it all she remained the pillar of the family.
+        </p>
+    </div>
+
+    <div class="bio-card">
+        <div class="corner-tl"></div>
+        <div class="corner-br"></div>
+        <div class="card-label" style="color:var(--bio)">▸ TRAJECTORY // PROGRESS.EXE</div>
+        <p class="bio-text">
+            Time changes all. I am progressing in my learning journey, and with God's plan everything else falls into alignment.
+        </p>
+    </div>
+
+    <div class="bio-card">
+        <div class="corner-tl"></div>
+        <div class="corner-br"></div>
+        <div class="card-label">▸ INTERESTS // PREF.DAT</div>
+        <p class="bio-text">
+            I enjoy watching series and movies — especially ancient history, fantasy, sci-fi, and mystery. I also love reading novels. I'm a peaceful person, not a fan of violence. Currently single, and in time things will align. Favourite foods: Ugandan cuisine, pilau, and chicken.
+        </p>
+    </div>
+
+</div>
+</body>
+</html>

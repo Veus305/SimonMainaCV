@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>SIMON // SYS.EXE</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --plasma: #00ffe7;
+            --bio: #00ff88;
+            --plasma2: #7b00ff;
+            --acc3: #ff6b00;
+            --deep: #000408;
+            --panel: rgba(0,255,231,0.04);
+            --border: rgba(0,255,231,0.18);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--deep);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            cursor: crosshair;
+            background-image:
+                radial-gradient(ellipse at 90% 20%, rgba(255,107,0,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 5% 70%, rgba(0,255,231,0.05) 0%, transparent 50%);
+        }
+
+        .stars {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                radial-gradient(1px 1px at 15% 25%, rgba(255,107,0,0.5) 0%, transparent 100%),
+                radial-gradient(1px 1px at 45% 60%, rgba(255,255,255,0.4) 0%, transparent 100%),
+                radial-gradient(1px 1px at 78% 20%, rgba(0,255,231,0.5) 0%, transparent 100%),
+                radial-gradient(1px 1px at 92% 75%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 60% 88%, rgba(0,255,136,0.4) 0%, transparent 100%);
+            background-size: 390px 300px, 540px 460px, 320px 260px, 470px 380px, 420px 340px;
+        }
+
+        .scanlines {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,231,0.012) 2px, rgba(0,255,231,0.012) 4px);
+        }
+
+        .hex-grid {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V18L28 2l28 16v32z' fill='none' stroke='%2300ffe7' stroke-width='0.5'/%3E%3Cpath d='M28 100L0 84V52L28 36l28 16v32z' fill='none' stroke='%2300ffe7' stroke-width='0.5'/%3E%3C/svg%3E");
+        }
+
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            background: linear-gradient(180deg, rgba(0,4,8,0.98), rgba(0,4,8,0.88));
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px; height: 64px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        nav::after {
+            content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--acc3), transparent);
+            animation: navglow 3s ease-in-out infinite;
+        }
+        @keyframes navglow { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+        .nav-title {
+            font-family: 'Orbitron', monospace;
+            color: var(--acc3);
+            font-size: 0.85rem; font-weight: 900;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px var(--acc3), 0 0 40px rgba(255,107,0,0.3);
+        }
+
+        .back-btn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem; letter-spacing: 2px;
+            color: var(--deep); background: var(--acc3);
+            border: none; padding: 8px 20px;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            cursor: pointer; text-decoration: none;
+            display: inline-block; transition: all 0.3s; font-weight: bold;
+        }
+        .back-btn:hover { background: white; box-shadow: 0 0 20px rgba(255,107,0,0.6); }
+
+        .page-wrap {
+            position: relative; z-index: 2;
+            padding: 100px 24px 60px;
+            max-width: 1100px; margin: 0 auto;
+        }
+
+        .section-header {
+            margin-bottom: 16px;
+            display: flex; align-items: center; gap: 16px;
+        }
+        .section-header::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, rgba(255,107,0,0.3), transparent);
+        }
+        .section-tag {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 4px;
+            color: var(--acc3);
+            background: rgba(255,107,0,0.08);
+            border: 1px solid rgba(255,107,0,0.2);
+            padding: 4px 12px; border-radius: 2px;
+        }
+
+        .intro-text {
+            font-family: 'Rajdhani', sans-serif;
+            color: rgba(200,240,255,0.6);
+            font-size: 0.95rem; letter-spacing: 1px;
+            margin-bottom: 32px;
+            padding: 16px 20px;
+            background: rgba(255,107,0,0.04);
+            border-left: 2px solid rgba(255,107,0,0.4);
+        }
+
+        /* Project cards */
+        .project-list {
+            display: flex; flex-direction: column; gap: 24px;
+        }
+
+        .project-block {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+            clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+            animation: fadeUp 0.7s cubic-bezier(0.23,1,0.32,1) both;
+            transition: border-color 0.3s;
+        }
+        .project-block:hover { border-color: rgba(255,107,0,0.4); }
+        .project-block:nth-child(1) { animation-delay: 0.1s; }
+        .project-block:nth-child(2) { animation-delay: 0.25s; }
+        .project-block:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .project-header {
+            display: flex; align-items: center; gap: 16px;
+            padding: 20px 24px;
+            background: rgba(255,107,0,0.06);
+            border-bottom: 1px solid rgba(255,107,0,0.15);
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .project-header:hover { background: rgba(255,107,0,0.1); }
+
+        .project-num {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.2rem; font-weight: 900;
+            color: rgba(255,107,0,0.4);
+            min-width: 36px;
+        }
+
+        .project-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.85rem; font-weight: 700;
+            color: white; letter-spacing: 2px;
+            flex: 1;
+        }
+
+        .project-lang {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 2px;
+            color: var(--acc3);
+            background: rgba(255,107,0,0.1);
+            border: 1px solid rgba(255,107,0,0.2);
+            padding: 4px 10px;
+        }
+
+        .toggle-icon {
+            font-size: 0.8rem; color: rgba(255,107,0,0.5);
+            transition: transform 0.3s;
+        }
+
+        .project-body {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+        }
+
+        .project-desc {
+            padding: 24px;
+            border-right: 1px solid var(--border);
+        }
+
+        .desc-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.55rem; letter-spacing: 3px;
+            color: rgba(255,107,0,0.5); margin-bottom: 10px;
+        }
+
+        .desc-text {
+            color: rgba(200,240,255,0.75);
+            font-size: 0.95rem; line-height: 1.8;
+        }
+
+        .project-code {
+            padding: 0;
+            position: relative;
+        }
+
+        .code-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 8px 16px;
+            background: rgba(0,0,0,0.4);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .code-lang-tag {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.55rem; letter-spacing: 2px;
+            color: var(--plasma); opacity: 0.6;
+        }
+
+        .code-dots {
+            display: flex; gap: 6px;
+        }
+        .code-dots span {
+            width: 8px; height: 8px; border-radius: 50%;
+        }
+        .code-dots span:nth-child(1) { background: #ff5f57; }
+        .code-dots span:nth-child(2) { background: #febc2e; }
+        .code-dots span:nth-child(3) { background: #28c840; }
+
+        pre.code-block {
+            padding: 16px;
+            height: 260px;
+            overflow: auto;
+            margin: 0;
+            background: rgba(0,0,0,0.5);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.65rem;
+            line-height: 1.7;
+            color: rgba(200,240,255,0.7);
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0,255,231,0.2) transparent;
+        }
+        pre.code-block::-webkit-scrollbar { width: 4px; }
+        pre.code-block::-webkit-scrollbar-thumb { background: rgba(0,255,231,0.2); border-radius: 2px; }
+
+        .kw { color: #b366ff; }
+        .fn { color: #00ffe7; }
+        .str { color: #00ff88; }
+        .num { color: #ff6b00; }
+        .cm { color: rgba(200,240,255,0.3); font-style: italic; }
+        .inc { color: #ff66cc; }
+
+        .corner-tl {
+            position: absolute; top: 0; left: 0;
+            width: 16px; height: 16px;
+            border-top: 1px solid rgba(255,107,0,0.4);
+            border-left: 1px solid rgba(255,107,0,0.4);
+        }
+
+        @media (max-width: 700px) {
+            .project-body { grid-template-columns: 1fr; }
+            .project-desc { border-right: none; border-bottom: 1px solid var(--border); }
+            pre.code-block { height: 200px; }
+            .page-wrap { padding: 80px 14px 40px; }
+            .project-name { font-size: 0.7rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="hex-grid"></div>
+<div class="scanlines"></div>
+
+<nav>
+    <div class="nav-title">⬢ PROJECTS // SYS.EXE</div>
+    <a href="index.html" class="back-btn">⟵ HOME</a>
+</nav>
+
+<div class="page-wrap">
+    <div class="section-header">
+        <span class="section-tag">EXECUTED PROGRAMS</span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:rgba(255,107,0,0.3)">FILE_004</span>
+    </div>
+
+    <p class="intro-text">▸ Automated mathematical formulae systems — written in C. These programs accept user-defined inputs and compute precise analytical outputs.</p>
+
+    <div class="project-list">
+
+        <!-- PROJECT 1 -->
+        <div class="project-block">
+            <div class="project-header">
+                <span class="project-num">01</span>
+                <span class="project-name">COMPOUND INTEREST FORMULA</span>
+                <span class="project-lang">LANG: C</span>
+                <span class="toggle-icon">▸</span>
+            </div>
+            <div class="project-body">
+                <div class="project-desc">
+                    <div class="desc-label">▸ DESCRIPTION // PRG.001</div>
+                    <p class="desc-text">Accepts user input — rate of change, period/time, and principal amount — and computes the required output. Solves for A (Amount), P (Principal), or R (Rate) based on user selection. Implements nth-root extraction via iterative loops for non-square-root cases.</p>
+                </div>
+                <div class="project-code">
+                    <div class="code-header">
+                        <div class="code-dots"><span></span><span></span><span></span></div>
+                        <span class="code-lang-tag">compound_interest.c</span>
+                    </div>
+                    <pre class="code-block"><span class="inc">#include &lt;stdio.h&gt;</span>
+<span class="inc">#include &lt;math.h&gt;</span>
+
+<span class="kw">float</span> <span class="fn">mosha</span>(<span class="kw">float</span> am, <span class="kw">float</span> niu);
+<span class="kw">float</span> <span class="fn">mosh2p</span>(<span class="kw">float</span> pri, <span class="kw">float</span> nol);
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">char</span> toso;
+    <span class="kw">float</span> p, r, n, a, py, mot;
+    <span class="fn">printf</span>(<span class="str">"Solve for (A/P/R):\n"</span>);
+    <span class="fn">scanf</span>(<span class="str">"%c"</span>, &amp;toso);
+
+    <span class="kw">if</span> (toso == <span class="str">'A'</span>) {
+        <span class="fn">scanf</span>(<span class="str">"%f %f %f"</span>, &amp;p, &amp;r, &amp;n);
+        mot = (r/<span class="num">100</span>) + <span class="num">1</span>;
+        py  = <span class="fn">pow</span>(mot, n);
+        a   = py * p;
+        <span class="fn">printf</span>(<span class="str">"Amount: %f\n"</span>, a);
+    }
+    <span class="kw">else if</span> (toso == <span class="str">'P'</span>) {
+        <span class="fn">scanf</span>(<span class="str">"%f %f %f"</span>, &amp;a, &amp;n, &amp;r);
+        mot = (r/<span class="num">100</span>) + <span class="num">1</span>;
+        py  = <span class="fn">pow</span>(mot, n);
+        p   = a / py;
+        <span class="fn">printf</span>(<span class="str">"Principal: %f\n"</span>, p);
+    }
+    <span class="kw">else if</span> (toso == <span class="str">'R'</span>) {
+        <span class="fn">scanf</span>(<span class="str">"%f %f %f"</span>, &amp;a, &amp;p, &amp;n);
+        <span class="kw">float</span> m1 = <span class="fn">mosha</span>(a, n);
+        <span class="kw">float</span> m2 = <span class="fn">mosh2p</span>(p, n);
+        py = <span class="num">100</span> * (m1 - m2) / m2;
+        <span class="fn">printf</span>(<span class="str">"Rate: %f\n"</span>, py);
+    }
+    <span class="kw">return</span> <span class="num">0</span>;
+}</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROJECT 2 -->
+        <div class="project-block">
+            <div class="project-header">
+                <span class="project-num">02</span>
+                <span class="project-name">SPEARMAN RANK CORRELATION</span>
+                <span class="project-lang">LANG: C</span>
+                <span class="toggle-icon">▸</span>
+            </div>
+            <div class="project-body">
+                <div class="project-desc">
+                    <div class="desc-label">▸ DESCRIPTION // PRG.002</div>
+                    <p class="desc-text">Measures the strength and direction of a monotonic relationship between two variables. Unlike Pearson (which requires linearity), Spearman evaluates via rank-order differences. Applications span psychology, finance, feature selection in ML, and statistical analysis across disciplines.</p>
+                </div>
+                <div class="project-code">
+                    <div class="code-header">
+                        <div class="code-dots"><span></span><span></span><span></span></div>
+                        <span class="code-lang-tag">spearman_rank.c</span>
+                    </div>
+                    <pre class="code-block"><span class="inc">#include &lt;stdio.h&gt;</span>
+<span class="inc">#include &lt;math.h&gt;</span>
+<span class="kw">#define</span> nrank <span class="num">10</span>
+
+<span class="kw">int</span> numxi[nrank];
+<span class="kw">int</span> numyi[nrank];
+<span class="kw">int</span> <span class="fn">holdd</span>();
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">float</span> p;
+    <span class="kw">int</span> n, nsq, fg, dhf, hodi;
+    <span class="kw">float</span> whol;
+    <span class="fn">printf</span>(<span class="str">"Enter n:\n"</span>);
+    <span class="fn">scanf</span>(<span class="str">"%d"</span>, &amp;n);
+
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; nrank; i++) {
+        <span class="fn">scanf</span>(<span class="str">"%d"</span>, &amp;numxi[i]);
+    }
+    <span class="kw">for</span> (<span class="kw">int</span> h = <span class="num">0</span>; h &lt; nrank; h++) {
+        <span class="fn">scanf</span>(<span class="str">"%d"</span>, &amp;numyi[h]);
+    }
+
+    nsq  = <span class="fn">pow</span>(n, <span class="num">2</span>);
+    hodi = <span class="fn">holdd</span>();
+    fg   = nsq - <span class="num">1</span>;
+    dhf  = <span class="num">6</span> * hodi;
+    whol = (<span class="kw">float</span>)dhf / (n * fg);
+    p    = whol;
+
+    <span class="fn">printf</span>(<span class="str">"D² total: %d\n"</span>, hodi);
+    <span class="fn">printf</span>(<span class="str">"Spearman rho: %f\n"</span>, p);
+    <span class="kw">return</span> <span class="num">0</span>;
+}
+
+<span class="kw">int</span> <span class="fn">holdd</span>() {
+    <span class="kw">int</span> regmo[nrank], hregmo[nrank], sum = <span class="num">0</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> c = <span class="num">0</span>; c &lt; nrank; c++)
+        regmo[c] = numxi[c] - numyi[c];
+    <span class="kw">for</span> (<span class="kw">int</span> w = <span class="num">0</span>; w &lt; nrank; w++)
+        hregmo[w] = <span class="fn">pow</span>(regmo[w], <span class="num">2</span>);
+    <span class="kw">for</span> (<span class="kw">int</span> r = <span class="num">0</span>; r &lt; nrank; r++)
+        sum += hregmo[r];
+    <span class="kw">return</span> sum;
+}</pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROJECT 3 -->
+        <div class="project-block">
+            <div class="project-header">
+                <span class="project-num">03</span>
+                <span class="project-name">PEARSON CORRELATION COEFFICIENT</span>
+                <span class="project-lang">LANG: C</span>
+                <span class="toggle-icon">▸</span>
+            </div>
+            <div class="project-body">
+                <div class="project-desc">
+                    <div class="desc-label">▸ DESCRIPTION // PRG.003</div>
+                    <p class="desc-text">Measures the linear relationship between two continuous variables — quantifying both strength and direction of linear association. Critical for statistical analysis, data science, and feature selection in machine learning. Sensitive to scale and outliers, making it a precise analytical tool.</p>
+                </div>
+                <div class="project-code">
+                    <div class="code-header">
+                        <div class="code-dots"><span></span><span></span><span></span></div>
+                        <span class="code-lang-tag">pearson_corr.c</span>
+                    </div>
+                    <pre class="code-block"><span class="inc">#include &lt;stdio.h&gt;</span>
+<span class="inc">#include &lt;math.h&gt;</span>
+<span class="kw">#define</span> n <span class="num">7</span>
+
+<span class="kw">int</span> <span class="fn">themutw</span>(<span class="kw">int</span> x[n], <span class="kw">int</span> y[n]);
+<span class="kw">int</span> <span class="fn">sx</span>(<span class="kw">int</span> xi[n]);
+<span class="kw">int</span> <span class="fn">sy</span>(<span class="kw">int</span> yi[n]);
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> w=<span class="num">0</span>, xbar, ybar=<span class="num">0</span>, ybarr;
+    <span class="kw">int</span> holdx[n], holdibar[n];
+    <span class="kw">int</span> holdy[n], holdybar[n];
+    <span class="kw">float</span> answ, tom, omt;
+
+    <span class="kw">for</span> (<span class="kw">int</span> i=<span class="num">0</span>; i&lt;n; i++) {
+        <span class="fn">scanf</span>(<span class="str">"%d"</span>, &amp;holdx[i]);
+        w += holdx[i];
+    }
+    xbar = w / n;
+    <span class="kw">for</span> (<span class="kw">int</span> y=<span class="num">0</span>; y&lt;n; y++)
+        holdibar[y] = holdx[y] - xbar;
+
+    <span class="kw">for</span> (<span class="kw">int</span> h=<span class="num">0</span>; h&lt;n; h++) {
+        <span class="fn">scanf</span>(<span class="str">"%d"</span>, &amp;holdy[h]);
+        ybar += holdy[h];
+    }
+    ybarr = ybar / n;
+    <span class="kw">for</span> (<span class="kw">int</span> i=<span class="num">0</span>; i&lt;n; i++)
+        holdybar[i] = holdy[i] - ybarr;
+
+    <span class="kw">int</span> mot = <span class="fn">themutw</span>(holdibar, holdybar);
+    tom  = <span class="fn">sx</span>(holdibar);
+    omt  = <span class="fn">sy</span>(holdybar);
+    answ = mot / (tom * omt);
+    <span class="fn">printf</span>(<span class="str">"Pearson r = %f\n"</span>, answ);
+    <span class="kw">return</span> <span class="num">0</span>;
+}</pre>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

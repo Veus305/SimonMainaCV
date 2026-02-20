@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>SIMON // ACT.DAT</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --plasma: #00ffe7;
+            --bio: #00ff88;
+            --plasma2: #7b00ff;
+            --acc3: #ff6b00;
+            --deep: #000408;
+            --panel: rgba(0,255,231,0.04);
+            --border: rgba(0,255,231,0.18);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--deep);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            cursor: crosshair;
+            background-image:
+                radial-gradient(ellipse at 80% 10%, rgba(123,0,255,0.07) 0%, transparent 50%),
+                radial-gradient(ellipse at 15% 80%, rgba(0,255,231,0.05) 0%, transparent 50%);
+        }
+
+        .stars {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                radial-gradient(1px 1px at 12% 18%, rgba(123,0,255,0.7) 0%, transparent 100%),
+                radial-gradient(1px 1px at 40% 60%, rgba(255,255,255,0.4) 0%, transparent 100%),
+                radial-gradient(1px 1px at 72% 25%, rgba(0,255,231,0.5) 0%, transparent 100%),
+                radial-gradient(1px 1px at 85% 80%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 55% 92%, rgba(0,255,136,0.5) 0%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 28% 45%, rgba(123,0,255,0.4) 0%, transparent 100%);
+            background-size: 380px 290px, 520px 440px, 310px 250px, 460px 370px, 400px 320px, 340px 270px;
+        }
+
+        .scanlines {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,231,0.012) 2px, rgba(0,255,231,0.012) 4px);
+        }
+
+        .hex-grid {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V18L28 2l28 16v32z' fill='none' stroke='%2300ffe7' stroke-width='0.5'/%3E%3Cpath d='M28 100L0 84V52L28 36l28 16v32z' fill='none' stroke='%2300ffe7' stroke-width='0.5'/%3E%3C/svg%3E");
+        }
+
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            background: linear-gradient(180deg, rgba(0,4,8,0.98), rgba(0,4,8,0.88));
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px; height: 64px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        nav::after {
+            content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, #b366ff, transparent);
+            animation: navglow 3s ease-in-out infinite;
+        }
+        @keyframes navglow { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+        .nav-title {
+            font-family: 'Orbitron', monospace;
+            color: #b366ff;
+            font-size: 0.85rem; font-weight: 900;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px #b366ff, 0 0 40px rgba(123,0,255,0.3);
+        }
+
+        .back-btn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem; letter-spacing: 2px;
+            color: var(--deep); background: #b366ff;
+            border: none; padding: 8px 20px;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            cursor: pointer; text-decoration: none;
+            display: inline-block; transition: all 0.3s; font-weight: bold;
+        }
+        .back-btn:hover { background: white; box-shadow: 0 0 20px rgba(123,0,255,0.6); }
+
+        .page-wrap {
+            position: relative; z-index: 2;
+            padding: 100px 24px 60px;
+            max-width: 1000px; margin: 0 auto;
+        }
+
+        .section-header {
+            margin-bottom: 40px;
+            display: flex; align-items: center; gap: 16px;
+        }
+        .section-header::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, rgba(123,0,255,0.3), transparent);
+        }
+        .section-tag {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 4px;
+            color: #b366ff;
+            background: rgba(123,0,255,0.08);
+            border: 1px solid rgba(123,0,255,0.2);
+            padding: 4px 12px; border-radius: 2px;
+        }
+
+        /* Hobby grid */
+        .hobby-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .hobby-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            padding: 28px;
+            position: relative;
+            clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+            transition: all 0.4s cubic-bezier(0.23,1,0.32,1);
+            animation: fadeUp 0.7s cubic-bezier(0.23,1,0.32,1) both;
+        }
+
+        .hobby-card:nth-child(1) { animation-delay: 0.1s; }
+        .hobby-card:nth-child(2) { animation-delay: 0.2s; }
+        .hobby-card:nth-child(3) { animation-delay: 0.3s; grid-column: span 2; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hobby-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .hobby-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            opacity: 0.5;
+        }
+
+        /* card accent colors */
+        .card-music { --accent: #b366ff; }
+        .card-sports { --accent: #ff6b00; }
+        .card-writing { --accent: var(--plasma); }
+
+        .card-music::before { background: linear-gradient(90deg, #b366ff, transparent); }
+        .card-sports::before { background: linear-gradient(90deg, #ff6b00, transparent); }
+        .card-writing::before { background: linear-gradient(90deg, var(--plasma), transparent); }
+
+        .card-music:hover { border-color: rgba(179,102,255,0.5); box-shadow: 0 0 30px rgba(123,0,255,0.1), 0 20px 40px rgba(0,0,0,0.4); }
+        .card-sports:hover { border-color: rgba(255,107,0,0.5); box-shadow: 0 0 30px rgba(255,107,0,0.1), 0 20px 40px rgba(0,0,0,0.4); }
+        .card-writing:hover { border-color: rgba(0,255,231,0.5); box-shadow: 0 0 30px rgba(0,255,231,0.1), 0 20px 40px rgba(0,0,0,0.4); }
+
+        .hobby-icon {
+            font-size: 2.5rem;
+            display: block; margin-bottom: 16px;
+            filter: drop-shadow(0 0 10px var(--accent));
+        }
+
+        .hobby-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 4px;
+            margin-bottom: 8px;
+        }
+        .card-music .hobby-label { color: #b366ff; }
+        .card-sports .hobby-label { color: #ff6b00; }
+        .card-writing .hobby-label { color: var(--plasma); }
+
+        .hobby-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.85rem; font-weight: 700;
+            color: white; letter-spacing: 2px;
+            margin-bottom: 16px;
+        }
+
+        .hobby-list {
+            list-style: none;
+            color: rgba(200,240,255,0.8);
+            font-size: 0.95rem; line-height: 1.9;
+        }
+        .hobby-list li {
+            display: flex; align-items: flex-start; gap: 10px;
+        }
+        .hobby-list li::before {
+            content: '▸';
+            font-size: 0.65rem; margin-top: 6px; flex-shrink: 0;
+        }
+        .card-music .hobby-list li::before { color: #b366ff; }
+        .card-sports .hobby-list li::before { color: #ff6b00; }
+        .card-writing .hobby-list li::before { color: var(--plasma); }
+
+        .corner-tl {
+            position: absolute; top: 0; left: 0;
+            width: 14px; height: 14px;
+            border-top: 1px solid; border-left: 1px solid;
+            opacity: 0.5;
+        }
+        .corner-br {
+            position: absolute; bottom: 0; right: 0;
+            width: 14px; height: 14px;
+            border-bottom: 1px solid; border-right: 1px solid;
+            opacity: 0.5;
+        }
+        .card-music .corner-tl, .card-music .corner-br { border-color: #b366ff; }
+        .card-sports .corner-tl, .card-sports .corner-br { border-color: #ff6b00; }
+        .card-writing .corner-tl, .card-writing .corner-br { border-color: var(--plasma); }
+
+        /* Audio placeholder */
+        .audio-row {
+            margin-top: 12px;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .audio-item {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(123,0,255,0.08);
+            border: 1px solid rgba(123,0,255,0.2);
+            padding: 8px 12px; border-radius: 2px;
+        }
+        .audio-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; color: rgba(179,102,255,0.6);
+            letter-spacing: 2px;
+        }
+        .audio-wave {
+            display: flex; align-items: center; gap: 2px; margin-left: auto;
+        }
+        .wave-bar {
+            width: 2px; background: rgba(123,0,255,0.4);
+            border-radius: 1px;
+            animation: wave 1.2s ease-in-out infinite;
+        }
+        .wave-bar:nth-child(1) { height: 6px; animation-delay: 0s; }
+        .wave-bar:nth-child(2) { height: 10px; animation-delay: 0.1s; }
+        .wave-bar:nth-child(3) { height: 14px; animation-delay: 0.2s; }
+        .wave-bar:nth-child(4) { height: 8px; animation-delay: 0.3s; }
+        .wave-bar:nth-child(5) { height: 12px; animation-delay: 0.15s; }
+        @keyframes wave { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(0.4)} }
+
+        /* Chelsea badge */
+        .team-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.65rem; letter-spacing: 2px;
+            color: #4fc3f7;
+            background: rgba(0,100,200,0.1);
+            border: 1px solid rgba(79,195,247,0.2);
+            padding: 4px 12px; margin-top: 6px;
+            clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+        }
+
+        @media (max-width: 680px) {
+            .hobby-grid { grid-template-columns: 1fr; }
+            .hobby-card:nth-child(3) { grid-column: span 1; }
+            .page-wrap { padding: 80px 14px 40px; }
+            .hobby-card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="hex-grid"></div>
+<div class="scanlines"></div>
+
+<nav>
+    <div class="nav-title">⬡ ACTIVITIES // ACT.DAT</div>
+    <a href="index.html" class="back-btn">⟵ HOME</a>
+</nav>
+
+<div class="page-wrap">
+    <div class="section-header">
+        <span class="section-tag">ACTIVITY MATRIX</span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:rgba(123,0,255,0.3)">FILE_003</span>
+    </div>
+
+    <div class="hobby-grid">
+
+        <!-- MUSIC -->
+        <div class="hobby-card card-music">
+            <div class="corner-tl"></div>
+            <div class="corner-br"></div>
+            <span class="hobby-icon">🎵</span>
+            <div class="hobby-label">▸ MODULE_01 // AUDIO</div>
+            <div class="hobby-title">SINGING & SONGWRITING</div>
+            <ul class="hobby-list">
+                <li>Singing enables deep attachment to feelings and authentic expression.</li>
+                <li>Has composed a dozen original songs — currently unreleased.</li>
+                <li>Themes: love, anger, fear, sorrow, regret, hatred, and emotional complexity.</li>
+            </ul>
+            <div class="audio-row">
+                <div class="audio-item">
+                    <span class="audio-label">TRACK_001 // UNRELEASED</span>
+                    <div class="audio-wave">
+                        <div class="wave-bar"></div><div class="wave-bar"></div>
+                        <div class="wave-bar"></div><div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                    </div>
+                </div>
+                <div class="audio-item">
+                    <span class="audio-label">TRACK_002 // UNRELEASED</span>
+                    <div class="audio-wave">
+                        <div class="wave-bar"></div><div class="wave-bar"></div>
+                        <div class="wave-bar"></div><div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SPORTS -->
+        <div class="hobby-card card-sports">
+            <div class="corner-tl"></div>
+            <div class="corner-br"></div>
+            <span class="hobby-icon">⚽</span>
+            <div class="hobby-label">▸ MODULE_02 // ATHLETIC</div>
+            <div class="hobby-title">SPORTS</div>
+            <ul class="hobby-list">
+                <li>Primary activities: football, pool billiards, and tennis.</li>
+                <li>Committed Chelsea F.C. supporter — loyalty to the Blues.</li>
+            </ul>
+            <div class="team-badge">
+                🔵 CHELSEA FC // THE BLUES
+            </div>
+        </div>
+
+        <!-- READING & WRITING -->
+        <div class="hobby-card card-writing">
+            <div class="corner-tl"></div>
+            <div class="corner-br"></div>
+            <span class="hobby-icon">📚</span>
+            <div class="hobby-label">▸ MODULE_03 // LITERATURE</div>
+            <div class="hobby-title">READING & WRITING NOVELS</div>
+            <ul class="hobby-list">
+                <li>Enjoys mystery novels about history and speculative futures.</li>
+                <li>Personal writing explores ancient creatures from the underworld — where darkness and light coexist — alongside technology-driven world-building narratives.</li>
+                <li>Several original novels in progress — not yet complete.</li>
+            </ul>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

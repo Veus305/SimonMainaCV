@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>SIMON // COM.LINK</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --plasma: #00ffe7;
+            --bio: #00ff88;
+            --acc5: #ff00aa;
+            --deep: #000408;
+            --panel: rgba(0,255,231,0.04);
+            --border: rgba(0,255,231,0.18);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--deep);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            cursor: crosshair;
+            background-image:
+                radial-gradient(ellipse at 20% 20%, rgba(255,0,170,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(0,255,231,0.05) 0%, transparent 50%);
+        }
+
+        .stars {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                radial-gradient(1px 1px at 10% 30%, rgba(255,0,170,0.6) 0%, transparent 100%),
+                radial-gradient(1px 1px at 38% 65%, rgba(255,255,255,0.4) 0%, transparent 100%),
+                radial-gradient(1px 1px at 75% 22%, rgba(0,255,231,0.5) 0%, transparent 100%),
+                radial-gradient(1px 1px at 90% 70%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 55% 88%, rgba(0,255,136,0.4) 0%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 22% 50%, rgba(255,0,170,0.4) 0%, transparent 100%);
+            background-size: 400px 310px, 550px 460px, 330px 270px, 480px 390px, 420px 340px, 360px 280px;
+        }
+
+        .scanlines {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,231,0.012) 2px, rgba(0,255,231,0.012) 4px);
+        }
+
+        .hex-grid {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V18L28 2l28 16v32z' fill='none' stroke='%2300ffe7' stroke-width='0.5'/%3E%3Cpath d='M28 100L0 84V52L28 36l28 16v32z' fill='none' stroke='%2300ffe7' stroke-width='0.5'/%3E%3C/svg%3E");
+        }
+
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            background: linear-gradient(180deg, rgba(0,4,8,0.98), rgba(0,4,8,0.88));
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px; height: 64px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        nav::after {
+            content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--acc5), transparent);
+            animation: navglow 3s ease-in-out infinite;
+        }
+        @keyframes navglow { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+        .nav-title {
+            font-family: 'Orbitron', monospace;
+            color: #ff66cc;
+            font-size: 0.85rem; font-weight: 900;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px #ff66cc, 0 0 40px rgba(255,0,170,0.3);
+        }
+
+        .back-btn {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem; letter-spacing: 2px;
+            color: var(--deep); background: #ff66cc;
+            border: none; padding: 8px 20px;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            cursor: pointer; text-decoration: none;
+            display: inline-block; transition: all 0.3s; font-weight: bold;
+        }
+        .back-btn:hover { background: white; box-shadow: 0 0 20px rgba(255,0,170,0.6); }
+
+        .page-wrap {
+            position: relative; z-index: 2;
+            padding: 100px 24px 60px;
+            max-width: 800px; margin: 0 auto;
+        }
+
+        .section-header {
+            margin-bottom: 40px;
+            display: flex; align-items: center; gap: 16px;
+        }
+        .section-header::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, rgba(255,0,170,0.3), transparent);
+        }
+        .section-tag {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 4px;
+            color: #ff66cc;
+            background: rgba(255,0,170,0.08);
+            border: 1px solid rgba(255,0,170,0.2);
+            padding: 4px 12px; border-radius: 2px;
+        }
+
+        .intro-panel {
+            background: var(--panel);
+            border: 1px solid rgba(255,0,170,0.15);
+            padding: 20px 24px;
+            margin-bottom: 32px;
+            border-left: 2px solid rgba(255,0,170,0.4);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.75rem; letter-spacing: 1px;
+            color: rgba(200,240,255,0.6);
+            line-height: 1.7;
+            animation: fadeUp 0.5s cubic-bezier(0.23,1,0.32,1) both;
+        }
+
+        .contact-grid {
+            display: flex; flex-direction: column; gap: 16px;
+        }
+
+        .contact-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            padding: 24px 28px;
+            position: relative;
+            display: flex; align-items: center; gap: 24px;
+            clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+            transition: all 0.4s cubic-bezier(0.23,1,0.32,1);
+            animation: fadeUp 0.7s cubic-bezier(0.23,1,0.32,1) both;
+            text-decoration: none;
+        }
+
+        .contact-card:nth-child(1) { animation-delay: 0.1s; }
+        .contact-card:nth-child(2) { animation-delay: 0.2s; }
+        .contact-card:nth-child(3) { animation-delay: 0.3s; }
+        .contact-card:nth-child(4) { animation-delay: 0.4s; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .contact-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            opacity: 0.5;
+        }
+
+        .card-wa::before { background: linear-gradient(90deg, #25d366, transparent); }
+        .card-email::before { background: linear-gradient(90deg, var(--plasma), transparent); }
+        .card-location::before { background: linear-gradient(90deg, #ff66cc, transparent); }
+        .card-github::before { background: linear-gradient(90deg, var(--bio), transparent); }
+
+        .card-wa:hover { border-color: rgba(37,211,102,0.4); box-shadow: 0 0 20px rgba(37,211,102,0.08), 0 10px 30px rgba(0,0,0,0.3); transform: translateX(4px); }
+        .card-email:hover { border-color: rgba(0,255,231,0.4); box-shadow: 0 0 20px rgba(0,255,231,0.08), 0 10px 30px rgba(0,0,0,0.3); transform: translateX(4px); }
+        .card-location:hover { border-color: rgba(255,102,204,0.4); box-shadow: 0 0 20px rgba(255,0,170,0.08), 0 10px 30px rgba(0,0,0,0.3); transform: translateX(4px); }
+        .card-github:hover { border-color: rgba(0,255,136,0.4); box-shadow: 0 0 20px rgba(0,255,136,0.08), 0 10px 30px rgba(0,0,0,0.3); transform: translateX(4px); }
+
+        .contact-icon {
+            font-size: 2rem;
+            width: 56px; height: 56px;
+            border-radius: 2px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+        }
+
+        .card-wa .contact-icon { background: rgba(37,211,102,0.1); border: 1px solid rgba(37,211,102,0.2); }
+        .card-email .contact-icon { background: rgba(0,255,231,0.08); border: 1px solid rgba(0,255,231,0.2); }
+        .card-location .contact-icon { background: rgba(255,0,170,0.08); border: 1px solid rgba(255,0,170,0.2); }
+        .card-github .contact-icon { background: rgba(0,255,136,0.08); border: 1px solid rgba(0,255,136,0.2); }
+
+        .contact-info {
+            flex: 1;
+        }
+
+        .contact-type {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 3px;
+            margin-bottom: 6px;
+        }
+        .card-wa .contact-type { color: #25d366; }
+        .card-email .contact-type { color: var(--plasma); }
+        .card-location .contact-type { color: #ff66cc; }
+        .card-github .contact-type { color: var(--bio); }
+
+        .contact-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.85rem; font-weight: 700;
+            color: white; letter-spacing: 1px;
+        }
+
+        .contact-sub {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.85rem;
+            color: rgba(200,240,255,0.5);
+            margin-top: 4px;
+        }
+
+        .contact-arrow {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.2);
+            transition: color 0.3s, transform 0.3s;
+        }
+        .contact-card:hover .contact-arrow {
+            color: rgba(255,255,255,0.6);
+            transform: translateX(4px);
+        }
+
+        .corner-tl {
+            position: absolute; top: 0; left: 0;
+            width: 12px; height: 12px;
+            border-top: 1px solid; border-left: 1px solid; opacity: 0.4;
+        }
+        .card-wa .corner-tl { border-color: #25d366; }
+        .card-email .corner-tl { border-color: var(--plasma); }
+        .card-location .corner-tl { border-color: #ff66cc; }
+        .card-github .corner-tl { border-color: var(--bio); }
+
+        /* Map placeholder */
+        .map-panel {
+            margin-top: 32px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            padding: 24px;
+            position: relative;
+            animation: fadeUp 0.7s cubic-bezier(0.23,1,0.32,1) 0.5s both;
+            clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+        }
+        .map-panel::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, #ff66cc, transparent); opacity: 0.5;
+        }
+        .map-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 4px;
+            color: #ff66cc; margin-bottom: 16px;
+        }
+        .map-area {
+            background: rgba(255,0,170,0.04);
+            border: 1px solid rgba(255,0,170,0.1);
+            height: 120px;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; overflow: hidden;
+        }
+        .map-grid {
+            position: absolute; inset: 0;
+            background-image:
+                linear-gradient(rgba(255,0,170,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,0,170,0.05) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .map-crosshair {
+            position: relative; z-index: 1;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+        }
+        .map-pin {
+            font-size: 1.5rem; filter: drop-shadow(0 0 8px #ff66cc);
+            animation: float 2s ease-in-out infinite;
+        }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+        .map-coords {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 2px;
+            color: rgba(255,102,204,0.6);
+        }
+
+        @media (max-width: 600px) {
+            .page-wrap { padding: 80px 14px 40px; }
+            .contact-card { padding: 18px 16px; gap: 14px; }
+            .contact-icon { width: 44px; height: 44px; font-size: 1.5rem; }
+            .contact-value { font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="hex-grid"></div>
+<div class="scanlines"></div>
+
+<nav>
+    <div class="nav-title">◉ CONTACT // COM.LINK</div>
+    <a href="index.html" class="back-btn">⟵ HOME</a>
+</nav>
+
+<div class="page-wrap">
+    <div class="section-header">
+        <span class="section-tag">COMMUNICATION CHANNELS</span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:rgba(255,0,170,0.3)">FILE_005</span>
+    </div>
+
+    <div class="intro-panel">
+        ▸ ESTABLISHING UPLINK... You can reach me through the communication channels listed below. All channels are actively monitored.
+    </div>
+
+    <div class="contact-grid">
+
+        <a class="contact-card card-wa" href="https://wa.me/" target="_blank">
+            <div class="corner-tl"></div>
+            <div class="contact-icon">📱</div>
+            <div class="contact-info">
+                <div class="contact-type">▸ CHANNEL_01 // WHATSAPP</div>
+                <div class="contact-value">+254 791 104 910</div>
+                <div class="contact-sub">WhatsApp Direct Messaging</div>
+            </div>
+            <span class="contact-arrow">▸</span>
+        </a>
+
+        <a class="contact-card card-email" href="simonmainamwangi2023@gmail.com">
+            <div class="corner-tl"></div>
+            <div class="contact-icon">✉️</div>
+            <div class="contact-info">
+                <div class="contact-type">▸ CHANNEL_02 // EMAIL</div>
+                <div class="contact-value">simonmainamwangi2023@gmail.com</div>
+                <div class="contact-sub">Electronic Mail Protocol</div>
+            </div>
+            <span class="contact-arrow">▸</span>
+        </a>
+
+        <a class="contact-card card-github" href="https://github.com/" target="_blank">
+            <div class="corner-tl"></div>
+            <div class="contact-icon">⚙️</div>
+            <div class="contact-info">
+                <div class="contact-type">▸ CHANNEL_03 // GITHUB</div>
+                <div class="contact-value">github.com/simon</div>
+                <div class="contact-sub">Source Code Repository</div>
+            </div>
+            <span class="contact-arrow">▸</span>
+        </a>
+
+        <div class="contact-card card-location" style="cursor:default;">
+            <div class="corner-tl"></div>
+            <div class="contact-icon">📡</div>
+            <div class="contact-info">
+                <div class="contact-type">▸ NODE_04 // LOCATION</div>
+                <div class="contact-value">MWIHOKO, KIAMBU</div>
+                <div class="contact-sub">Chuka University — Tharaka Nithi County, Kenya</div>
+            </div>
+            <span class="contact-arrow" style="color:transparent">▸</span>
+        </div>
+
+    </div>
+
+    <div class="map-panel">
+        <div class="map-label">▸ GEO.POSITION // KE-NAIROBI-REGION</div>
+        <div class="map-area">
+            <div class="map-grid"></div>
+            <div class="map-crosshair">
+                <div class="map-pin">📍</div>
+                <div class="map-coords">LAT: -1.1716 // LNG: 36.9744</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>
